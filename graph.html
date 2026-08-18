@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Graph{% endblock %}
+{% block content %}
+<h2 class="mb-4">{{ graph_type|title }} Graph</h2>
+<div class="card">
+  <div class="card-body">
+    <canvas id="chart" height="100"></canvas>
+  </div>
+</div>
+<a href="{{ url_for('economy_page') }}" class="btn btn-link mt-3">Back to Economy</a>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById('chart');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ labels|tojson }},
+    datasets: [{
+      label: {{ ylabel|tojson }},
+      data: {{ values|tojson }},
+      backgroundColor: '#3498db'
+    }]
+  },
+  options: {
+    scales: { y: { beginAtZero: true } }
+  }
+});
+</script>
+{% endblock %}

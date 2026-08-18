@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Actions{% endblock %}
+{% block content %}
+<h2 class="mb-1">Nation Actions</h2>
+<p class="text-muted">Every role has a real catalog of things to do here — spend your department's budget or the
+  treasury to move the nation's live stats on the <a href="{{ url_for('profile_page') }}">Nation Profile</a> page.
+  Groups you don't have the role for are shown collapsed for reference; you'll get a clear error if you try one
+  you're not allowed to use.</p>
+
+{% for group in groups %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#grp{{ loop.index }}" role="button" style="cursor:pointer;">
+    <span>{{ group.label }} <span class="badge bg-secondary">{{ group.actions|length }} actions</span></span>
+    {% if group.unlocked %}<span class="badge bg-success">Unlocked</span>{% else %}<span class="badge bg-outline-secondary text-muted">Locked for you</span>{% endif %}
+  </div>
+  <div class="collapse {% if group.unlocked %}show{% endif %}" id="grp{{ loop.index }}">
+    <div class="card-body">
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Action</th><th>Effect</th><th style="width:110px">Funded by</th><th style="width:220px">Spend &amp; Run</th></tr></thead>
+        <tbody>
+        {% for a in group.actions %}
+          <tr>
+            <td>{{ a.name }}</td>
+            <td class="small text-muted">{{ a.flavor }}</td>
+            <td class="small text-muted">{{ 'Dept budget' if a.cost_type == 'department' else ('Treasury' if a.cost_type == 'treasury' else 'Free') }}</td>
+            <td>
+              {% if a.cost_type != 'none' %}
+              <form method="post" action="{{ url_for('do_catalog_action', action_id=a.id) }}" class="d-flex gap-1">
+                <input type="number" step="0.01" name="spend" class="form-control form-control-sm" placeholder="min {{ '{:,.0f}'.format(a.min_cost) }}" required>
+                <button class="btn btn-sm btn-outline-primary" {% if not group.unlocked %}disabled{% endif %}>Do it</button>
+              </form>
+              {% else %}
+              <form method="post" action="{{ url_for('do_catalog_action', action_id=a.id) }}">
+                <button class="btn btn-sm btn-outline-primary" {% if not group.unlocked %}disabled{% endif %}>Do it</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

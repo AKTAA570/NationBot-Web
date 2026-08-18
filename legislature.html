@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Legislature{% endblock %}
+{% block content %}
+<h2 class="mb-4">Legislature</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">President's Term</div>
+      <div class="card-body">
+        {% if term_president %}
+          <p class="mb-0">{{ term_president.remaining_days }} of {{ term_president.length_days }} days remaining.</p>
+        {% else %}
+          <p class="mb-0 text-muted">No active term (office vacant or Admin-set without a term start).</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Prime Minister's Term</div>
+      <div class="card-body">
+        {% if term_pm %}
+          <p class="mb-0">{{ term_pm.remaining_days }} of {{ term_pm.length_days }} days remaining.</p>
+        {% else %}
+          <p class="mb-0 text-muted">No active term (office vacant or Admin-set without a term start).</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.has_any_role('MP', 'President', 'Prime Minister') %}
+<div class="card mb-4">
+  <div class="card-header">Propose a Bill</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_propose_bill') }}" class="row g-2">
+      <div class="col-4">
+        <select name="template_id" class="form-select">
+          {% for t in templates %}<option value="{{ t.id }}">{{ t.title }} ({{ t.category }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-4"><input type="text" class="form-control" name="custom_title" placeholder="Custom title (optional, required for 'Custom Bill')"></div>
+      <div class="col-4"><input type="text" class="form-control" name="custom_description" placeholder="Custom description (optional)"></div>
+      <div class="col-12"><button class="btn btn-primary">Introduce Bill</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header">Bills</div>
+  <div class="card-body">
+    {% for b in bills %}
+      <div class="border-bottom pb-2 mb-2">
+        <div class="d-flex justify-content-between">
+          <strong>#{{ b.id }} {{ b.title }}</strong>
+          <span class="badge {% if b.status == 'Law' %}bg-success{% elif 'Vetoed' in b.status or b.status == 'Rejected' or b.status == 'Struck Down' %}bg-danger{% else %}bg-info text-dark{% endif %}">{{ b.status }}</span>
+        </div>
+        <p class="small text-muted mb-1">{{ b.category }} — proposed by {{ b.proposed_by }}</p>
+        <p class="small mb-1">{{ b.description }}</p>
+        {% if b.status == 'Voting' and current_user.has_role('MP') %}
+          <form method="post" action="{{ url_for('do_vote_bill') }}" class="row g-2">
+            <input type="hidden" name="bill_id" value="{{ b.id }}">
+            <div class="col-4"><select name="vote" class="form-select form-select-sm"><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="col-4"><button class="btn btn-sm btn-outline-success">Vote</button></div>
+          </form>
+          <p class="small text-muted mb-0">{{ b.votes|length }} votes cast so far.</p>
+        {% elif b.status == 'Passed - Awaiting Signature' and current_user.has_role('President') %}
+          <div class="d-flex gap-2">
+            <form method="post" action="{{ url_for('do_sign_bill') }}"><input type="hidden" name="bill_id" value="{{ b.id }}"><button class="btn btn-sm btn-success">Sign into Law</button></form>
+            <form method="post" action="{{ url_for('do_veto_bill') }}"><input type="hidden" name="bill_id" value="{{ b.id }}"><button class="btn btn-sm btn-outline-danger">Veto</button></form>
+          </div>
+        {% elif b.status == 'Vetoed' and current_user.has_role('MP') %}
+          <form method="post" action="{{ url_for('do_override_veto') }}" class="row g-2">
+            <input type="hidden" name="bill_id" value="{{ b.id }}">
+            <div class="col-4"><select name="vote" class="form-select form-select-sm"><option value="yes">Override (Yes)</option><option value="no">Sustain Veto (No)</option></select></div>
+            <div class="col-4"><button class="btn btn-sm btn-outline-warning">Vote</button></div>
+          </form>
+          <p class="small text-muted mb-0">{{ b.override_votes|length }} override votes cast (need 2/3).</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No bills introduced yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+{% if current_user.has_role('MP') %}
+<div class="card mb-4">
+  <div class="card-header">File Impeachment</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_file_impeachment') }}" class="row g-2">
+      <div class="col-4"><select name="office" class="form-select"><option value="president">President</option><option value="prime_minister">Prime Minister</option></select></div>
+      <div class="col-8"><input type="text" class="form-control" name="reason" placeholder="Reason" required></div>
+      <div class="col-12"><button class="btn btn-outline-danger">File Impeachment</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">Impeachments</div>
+  <div class="card-body">
+    {% for i in impeachments %}
+      <div class="border-bottom pb-2 mb-2">
+        <div class="d-flex justify-content-between">
+          <strong>#{{ i.id }} {{ i.office.replace('_',' ')|title }} {{ i.target }}</strong>
+          <span class="badge {% if i.status == 'Convicted' %}bg-danger{% elif i.status == 'Acquitted' %}bg-secondary{% else %}bg-warning text-dark{% endif %}">{{ i.status }}</span>
+        </div>
+        <p class="small mb-1">{{ i.reason }}</p>
+        {% if i.status == 'Voting' and current_user.has_role('MP') %}
+          <form method="post" action="{{ url_for('do_vote_impeachment') }}" class="row g-2">
+            <input type="hidden" name="impeachment_id" value="{{ i.id }}">
+            <div class="col-4"><select name="vote" class="form-select form-select-sm"><option value="guilty">Guilty</option><option value="not_guilty">Not Guilty</option></select></div>
+            <div class="col-4"><button class="btn btn-sm btn-outline-danger">Vote</button></div>
+          </form>
+          <p class="small text-muted mb-0">{{ i.votes|length }} votes cast (need 2/3 guilty to convict).</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No impeachments filed.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

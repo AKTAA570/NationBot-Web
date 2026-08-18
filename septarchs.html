@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Septarchs{% endblock %}
+{% block content %}
+<h2 class="mb-4">Septarchs &amp; Wardens</h2>
+
+<div class="card mb-4">
+  <div class="card-header">Current Protector</div>
+  <div class="card-body">
+    {% if protector %}
+      <h5>👑 {{ protector.info.title }}</h5>
+      <p>{{ protector.info.description }}</p>
+      <p class="text-muted mb-0">Territory: {{ protector.name }} — holding title for {{ protector.days_held }} days.</p>
+    {% else %}
+      <p class="mb-0 text-muted">There is currently no Protector. Use "Challenge" below to claim the title!</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Threat Levels</div>
+  <div class="card-body">
+    {% for key, level, info in threats %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between"><span>{{ info.name }}</span><span>{{ level }}/100</span></div>
+        <div class="progress" style="height:8px;">
+          <div class="progress-bar {% if level >= 80 %}bg-danger{% elif level >= 60 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ level }}%;"></div>
+        </div>
+        <small class="text-muted">{{ info.description }}</small>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Territory Lookup</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-9">
+        <select name="territory" class="form-select">
+          {% for name in territories.keys() %}
+            <option value="{{ name }}" {% if selected == name %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Look up</button></div>
+    </form>
+
+    {% if lookup and lookup.ok %}
+      <h5>{{ lookup.info.title }}</h5>
+      <p class="text-muted">Capital: {{ lookup.info.capital }} — {{ lookup.info.type }}</p>
+      <p><strong>Features:</strong> {{ lookup.info.features }}</p>
+      <p><strong>Economy:</strong> {{ lookup.info.economy }}</p>
+      <p><strong>Power:</strong> {{ lookup.info.power }} — {{ lookup.info.description }}</p>
+      <p><strong>Role:</strong> {{ lookup.info.role }}</p>
+      <p><strong>Weakness:</strong> {{ lookup.info.weakness }}</p>
+      <p>Health: {{ lookup.status.health }}% | Energy: {{ lookup.status.energy }}% |
+         Power Level: {{ lookup.evolution.power_level }} (+{{ "%.0f"|format(lookup.evolution.experience) }} XP,
+         next level at {{ power_lookup.next_level if power_lookup else '' }})</p>
+    {% elif lookup %}
+      <div class="alert alert-danger mb-0">{{ lookup.message }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Territory Operators</div>
+  <div class="card-body">
+    <p class="text-muted small">A Septarch/Warden duel for the Protector title (Challenge) can't be forced on someone
+      else's territory unless both operators are online at the same time. Battling threats and resting are always
+      available to any of the 8 — this rule only guards duels.</p>
+    <table class="table table-sm">
+      <thead><tr><th>Territory</th><th>Operator</th><th>Status</th>{% if current_user.has_role('Admin') %}<th>Assign</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for name, info in territories.items() %}
+        <tr>
+          <td>{{ info.title }}</td>
+          <td>{{ owners.get(name) or "Unowned" }}</td>
+          <td>
+            {% if owners.get(name) %}
+              {% if online_map.get(name) %}<span class="badge bg-success">Online</span>{% else %}<span class="badge bg-secondary">Offline</span>{% endif %}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          {% if current_user.has_role('Admin') %}
+          <td>
+            <form method="post" action="{{ url_for('do_assign_owner') }}" class="d-flex gap-1">
+              <input type="hidden" name="territory" value="{{ name }}">
+              <input type="text" name="username" class="form-control form-control-sm" placeholder="username (blank = unassign)">
+              <button class="btn btn-sm btn-outline-primary">Set</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if my_territory %}<p class="mb-0 text-muted small">You currently operate: <strong>{{ territories[my_territory].title }}</strong>.</p>{% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Battle a Threat</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_battle') }}">
+          <select name="territory" class="form-select mb-2">{% for name in territories.keys() %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select>
+          <select name="threat" class="form-select mb-2">
+            {% for key, level, info in threats %}<option value="{{ key }}">{{ info.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-danger w-100">⚔️ Battle</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Rest</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_rest') }}">
+          <select name="territory" class="form-select mb-2">{% for name in territories.keys() %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select>
+          <input type="number" name="hours" class="form-control mb-2" value="8" min="1" max="168">
+          <button class="btn btn-secondary w-100">😴 Rest</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Challenge for Protector</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_challenge') }}">
+          <select name="territory" class="form-select mb-2">{% for name in territories.keys() %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select>
+          <button class="btn btn-warning w-100">👑 Challenge</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.has_role('OC Leader') %}
+<div class="card mb-4">
+  <div class="card-header">MP Budget (OC Leader)</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_mp_budget') }}" class="row g-2">
+      <div class="col-3"><input type="text" class="form-control" name="mp_name" placeholder="MP-Riverton-1" required></div>
+      <div class="col-3"><input type="number" step="0.01" class="form-control" name="amount" placeholder="Amount" required></div>
+      <div class="col-3">
+        <select name="action" class="form-select"><option value="add">Add</option><option value="remove">Remove</option><option value="set">Set</option></select>
+      </div>
+      <div class="col-3"><button class="btn btn-primary w-100">Apply</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.has_role('MP') %}
+<div class="card mb-4">
+  <div class="card-header">My Constituency (MP)</div>
+  <div class="card-body">
+    <p class="text-muted small">Your MP seat role: <strong>{{ current_user.mp_seat() or "none assigned — ask an Admin" }}</strong></p>
+    <form method="post" action="{{ url_for('do_constituency') }}" class="row g-2">
+      <div class="col-9">
+        <select name="action" class="form-select">
+          <option value="view">View</option>
+          <option value="develop">Develop</option>
+          <option value="represent">Represent</option>
+        </select>
+      </div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Go</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

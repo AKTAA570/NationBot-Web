@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Military{% endblock %}
+{% block content %}
+<h2 class="mb-4">Military</h2>
+
+<div class="row g-3 mb-4">
+  {% for branch in ["Army", "Navy", "Air Force"] %}
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-header">{{ branch }} — Readiness {{ military[branch].readiness }}%</div>
+      <div class="card-body">
+        <p class="mb-0">Units: {{ military[branch].units|length }} | Maintenance: {{ fmt_money(military[branch].maintenance_cost) }}/cycle</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p>Military Budget: {{ fmt_money(military.budget) }} | Funds: {{ fmt_money(military.funds) }}</p>
+
+<div class="card mb-4">
+  <div class="card-header">Complete Inventory</div>
+  <div class="card-body">
+    {% for row in inventory.rows %}
+      <h6>{{ row.branch }} ({{ row.total }} units)</h6>
+      <ul>
+        {% for name, count in row.counts.items() %}<li>{{ count }} × {{ name }} ({{ military_units[name].type }})</li>{% else %}<li class="text-muted">No units</li>{% endfor %}
+      </ul>
+    {% endfor %}
+    <p class="mb-0"><strong>Total Units:</strong> {{ inventory.total_units }} | <strong>Total Value:</strong> {{ fmt_money(inventory.total_value) }}</p>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Unit Type Details</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-2">
+      <div class="col-9"><select name="unit_name" class="form-select">{% for n in military_units.keys() %}<option value="{{ n }}" {% if unit_name==n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Look up</button></div>
+    </form>
+    {% if unit_lookup and unit_lookup.ok %}
+      <p class="mb-1">Type: {{ unit_lookup.info.type }} | Branch: {{ unit_lookup.info.branch }} | Origin: {{ unit_lookup.info.origin }}</p>
+      <p class="mb-1">Unit Cost: {{ fmt_money(unit_lookup.info.cost) }} | Maintenance: {{ fmt_money(unit_lookup.info.maintenance) }}/cycle | Combat Power: {{ unit_lookup.info.combat_power }}</p>
+      <p class="mb-0">In Service: {{ unit_lookup.count }} units (total value {{ fmt_money(unit_lookup.count * unit_lookup.info.cost) }})
+      {% if unit_lookup.bases %} — deployed at {{ unit_lookup.bases|join(', ') }}{% endif %}</p>
+    {% elif unit_lookup %}
+      <div class="alert alert-danger mb-0">{{ unit_lookup.message }}</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.has_role('Secretary of Defense') %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Create Units (Secretary of Defense)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_create_unit') }}" class="row g-2">
+          <div class="col-4"><select name="branch" class="form-select"><option>Army</option><option>Navy</option><option value="Air Force">Air Force</option></select></div>
+          <div class="col-4"><input type="text" class="form-control" name="unit_type" placeholder="e.g. Infantry" required></div>
+          <div class="col-2"><input type="number" class="form-control" name="quantity" placeholder="Qty" required></div>
+          <div class="col-2"><button class="btn btn-primary w-100">Create</button></div>
+        </form>
+        <p class="text-muted small mt-2 mb-0">Types: {% for n, info in military_units.items() %}{{ info.type }} ({{ info.branch }}){{ ", " if not loop.last }}{% endfor %}</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Trade Equipment (Secretary of Defense)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_military_trade') }}" class="row g-2">
+          <div class="col-4"><input type="text" class="form-control" name="equipment_type" placeholder="Type" required></div>
+          <div class="col-2"><input type="number" class="form-control" name="quantity" placeholder="Qty" required></div>
+          <div class="col-3"><select name="action" class="form-select"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+          <div class="col-3"><input type="number" step="0.01" class="form-control" name="price" placeholder="Price/unit" required></div>
+          <div class="col-12"><button class="btn btn-outline-primary w-100 mt-1">Trade</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Deploy Unit</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_deploy_unit') }}" class="row g-2">
+          <div class="col-6"><input type="number" class="form-control" name="unit_id" placeholder="Unit ID" required></div>
+          <div class="col-6"><select name="branch" class="form-select"><option>Army</option><option>Navy</option><option value="Air Force">Air Force</option></select></div>
+          <div class="col-12"><input type="text" class="form-control" name="mission_type" placeholder="Mission" required></div>
+          <div class="col-12"><button class="btn btn-outline-success w-100">Deploy</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Upgrade Unit</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_upgrade_unit') }}" class="row g-2">
+          <div class="col-6"><input type="number" class="form-control" name="unit_id" placeholder="Unit ID" required></div>
+          <div class="col-6"><select name="branch" class="form-select"><option>Army</option><option>Navy</option><option value="Air Force">Air Force</option></select></div>
+          <div class="col-12"><input type="text" class="form-control" name="upgrade_type" placeholder="Upgrade name" required></div>
+          <div class="col-12"><button class="btn btn-outline-warning w-100">Upgrade</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Maintenance</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_trigger_maintenance') }}">
+          <button class="btn btn-outline-secondary w-100">🔧 Run Maintenance Now</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header">Unit Status Lookup</div>
+  <div class="card-body">
+    <a href="{{ url_for('unit_status') }}" class="btn btn-sm btn-outline-secondary">Open unit status lookup</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Military Log</div>
+  <div class="card-body">
+    <h6>Currently Deployed</h6>
+    <ul>
+      {% for branch, u in log.deployed %}<li>#{{ u.id }} {{ u.name }} ({{ branch }}) — {{ u.deployment }}</li>{% else %}<li class="text-muted">No units currently deployed.</li>{% endfor %}
+    </ul>
+    <p class="mb-0">{% for b, r in log.readiness.items() %}{{ b }}: {{ r }}%{{ "  |  " if not loop.last }}{% endfor %}</p>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Bases</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-9"><input type="text" class="form-control" name="base_name" placeholder="Base name (optional)" value="{{ base_name or '' }}"></div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Look up</button></div>
+    </form>
+    {% if base_lookup and base_lookup.ok %}
+      {% if base_lookup.base %}
+        <h6>{{ base_lookup.base.name }}</h6>
+        <p class="mb-1">Type: {{ base_lookup.base.type }} | Location: {{ base_lookup.base.location }} | Capacity: {{ base_lookup.base.capacity }}</p>
+        <p>Established: {{ base_lookup.base.established.strftime('%Y-%m-%d') }}</p>
+        <p class="mb-0">Stationed: {% for n, c in base_lookup.unit_counts.items() %}{{ c }} × {{ n }}{{ ", " if not loop.last }}{% else %}none{% endfor %}</p>
+      {% else %}
+        {% for base_type, bases in base_lookup.all_bases.items() %}
+          <h6>{{ base_type.replace('_', ' ')|title }}</h6>
+          <ul>{% for b in bases %}<li>{{ b.name }} ({{ b.location }}) — capacity {{ b.capacity }}</li>{% else %}<li class="text-muted">No bases</li>{% endfor %}</ul>
+        {% endfor %}
+      {% endif %}
+    {% elif base_lookup %}
+      <div class="alert alert-danger mb-0">{{ base_lookup.message }}</div>
+    {% endif %}
+
+    {% if current_user.has_role('Secretary of Defense') %}
+    <form method="post" action="{{ url_for('do_create_base') }}" class="row g-2 mt-2">
+      <div class="col-5"><select name="base_name" class="form-select">{% for n, info in military_bases_catalog.items() %}<option value="{{ n }}">{{ n }} ({{ fmt_money(info.cost) }})</option>{% endfor %}</select></div>
+      <div class="col-5"><input type="text" class="form-control" name="location" placeholder="Location (optional)"></div>
+      <div class="col-2"><button class="btn btn-primary w-100">Build</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Neighboring Nations</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-2">
+      <div class="col-9"><select name="nation_name" class="form-select">{% for n in nations.keys() %}<option value="{{ n }}" {% if nation_name==n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Look up</button></div>
+    </form>
+    {% if nation_lookup and nation_lookup.ok %}
+      <p class="mb-0">{{ nation_lookup.name }}: Military Power {{ "{:,}".format(nation_lookup.nation.military_power) }} |
+        Economy {{ fmt_money(nation_lookup.nation.economy) }} | Relations {{ nation_lookup.nation.relations }}/100 ({{ nation_lookup.relation_status }})</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

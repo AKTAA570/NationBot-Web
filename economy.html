@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Economy{% endblock %}
+{% block content %}
+<h2 class="mb-4">Economy</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">Treasury</h6><p class="mb-0">{{ fmt_money(economy.treasury) }}</p></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">National Debt</h6><p class="mb-0">{{ fmt_money(economy.national_debt) }}</p></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">GDP</h6><p class="mb-0">{{ fmt_money(economy.gdp) }}</p></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">Inflation</h6><p class="mb-0">{{ "%.2f"|format(economy.inflation) }}%</p></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">Reserves</h6><p class="mb-0">{{ fmt_money(economy.reserves) }}</p></div></div></div>
+  <div class="col-md-2"><div class="card"><div class="card-body"><h6 class="text-muted">Trade Balance</h6><p class="mb-0">{{ fmt_money(economy.trade_balance) }}</p></div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Departments</div>
+  <div class="card-body">
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Department</th><th>Budget</th><th>Spent</th><th>Remaining</th><th>Efficiency</th><th>Projects</th></tr></thead>
+      <tbody>
+      {% for dept, d in departments.items() %}
+        <tr>
+          <td>{{ dept }}</td><td>{{ fmt_money(d.budget) }}</td><td>{{ fmt_money(d.spent) }}</td>
+          <td>{{ fmt_money(d.budget - d.spent) }}</td><td>{{ d.efficiency }}%</td><td>{{ d.projects|length }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if current_user.has_role('Finance Minister') %}
+    <form method="post" action="{{ url_for('do_allocate_budget') }}" class="row g-2 mt-2">
+      <div class="col-4">
+        <select name="department" class="form-select">{% for dept in departments.keys() %}<option value="{{ dept }}">{{ dept }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-4"><input type="number" step="0.01" class="form-control" name="amount" placeholder="Amount" required></div>
+      <div class="col-4"><button class="btn btn-primary w-100">Allocate Budget</button></div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Department Lookup</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 mb-2">
+      <div class="col-9"><select name="department" class="form-select">{% for dept in departments.keys() %}<option value="{{ dept }}" {% if dept_lookup_name==dept %}selected{% endif %}>{{ dept }}</option>{% endfor %}</select></div>
+      <div class="col-3"><button class="btn btn-outline-primary w-100">Check</button></div>
+    </form>
+    {% if dept_lookup and dept_lookup.ok %}
+      <p class="mb-0">Budget: {{ fmt_money(dept_lookup.budget) }} | Spent: {{ fmt_money(dept_lookup.spent) }} | Remaining: {{ fmt_money(dept_lookup.remaining) }} | Usage: {{ "%.1f"|format(dept_lookup.usage) }}%</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Loans</div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>#</th><th>Dept</th><th>Amount</th><th>Status</th><th>Rate</th><th>Repaid</th></tr></thead>
+          <tbody>
+          {% for loan in loans %}
+            <tr><td>{{ loan.id }}</td><td>{{ loan.department }}</td><td>{{ fmt_money(loan.amount) }}</td>
+                <td>{{ loan.status }}</td><td>{{ loan.interest_rate if loan.interest_rate is not none else "N/A" }}</td>
+                <td>{{ fmt_money(loan.amount_repaid) }}</td></tr>
+          {% else %}
+            <tr><td colspan="6" class="text-muted">No loans on record.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if current_user.has_any_role('Department Secretary', 'Defense Secretary', 'Healthcare Secretary', 'Education Secretary', 'Infrastructure Secretary', 'Energy Secretary', 'Agriculture Secretary') %}
+        <form method="post" action="{{ url_for('do_request_loan') }}" class="row g-2 mb-2">
+          <div class="col-4"><input type="number" step="0.01" class="form-control" name="amount" placeholder="Amount" required></div>
+          <div class="col-6"><input type="text" class="form-control" name="reason" placeholder="Reason" required></div>
+          <div class="col-2"><button class="btn btn-outline-primary w-100">Request</button></div>
+        </form>
+        {% endif %}
+        {% if current_user.has_role('Finance Minister') %}
+        <form method="post" action="{{ url_for('do_approve_loan') }}" class="row g-2 mb-2">
+          <div class="col-4"><input type="number" class="form-control" name="loan_id" placeholder="Loan #" required></div>
+          <div class="col-4"><input type="number" step="0.01" class="form-control" name="interest_rate" placeholder="Interest %" required></div>
+          <div class="col-4"><button class="btn btn-outline-success w-100">Approve</button></div>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('do_repay_loan') }}" class="row g-2">
+          <div class="col-4"><input type="number" class="form-control" name="loan_id" placeholder="Loan #" required></div>
+          <div class="col-4"><input type="number" step="0.01" class="form-control" name="amount" placeholder="Amount" required></div>
+          <div class="col-4"><button class="btn btn-outline-secondary w-100">Repay</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Budget Proposals &amp; Votes</div>
+      <div class="card-body">
+        <table class="table table-sm">
+          <thead><tr><th>#</th><th>Dept</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for p in proposals %}
+            <tr><td>{{ p.id }}</td><td>{{ p.department }}</td><td>{{ fmt_money(p.amount) }}</td><td>{{ p.status }}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted">No proposals yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if current_user.has_any_role('Finance Minister', 'Prime Minister', 'President') %}
+        <form method="post" action="{{ url_for('do_propose_budget') }}" class="row g-2 mb-2">
+          <div class="col-4"><select name="department" class="form-select">{% for dept in departments.keys() %}<option value="{{ dept }}">{{ dept }}</option>{% endfor %}</select></div>
+          <div class="col-3"><input type="number" step="0.01" class="form-control" name="amount" placeholder="Amount" required></div>
+          <div class="col-3"><input type="text" class="form-control" name="description" placeholder="Description" required></div>
+          <div class="col-2"><button class="btn btn-outline-primary w-100">Propose</button></div>
+        </form>
+        {% endif %}
+        {% if current_user.has_role('MP') %}
+        <form method="post" action="{{ url_for('do_vote_budget') }}" class="row g-2">
+          <div class="col-4"><input type="number" class="form-control" name="proposal_id" placeholder="Proposal #" required></div>
+          <div class="col-4"><select name="vote" class="form-select"><option value="yes">Yes</option><option value="no">No</option></select></div>
+          <div class="col-4"><button class="btn btn-outline-success w-100">Vote</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if current_user.has_any_role('Admin', 'Finance Minister', 'President') %}
+<div class="card mb-4">
+  <div class="card-header">Audit</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_audit') }}" class="row g-2 mb-3">
+      <div class="col-9"><select name="department" class="form-select">{% for dept in departments.keys() %}<option value="{{ dept }}">{{ dept }}</option>{% endfor %}</select></div>
+      <div class="col-3"><button class="btn btn-outline-dark w-100">Run Audit</button></div>
+    </form>
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Department</th><th>Usage</th><th>Finding</th><th>By</th></tr></thead>
+      <tbody>
+      {% for a in audit_log %}
+        <tr><td>{{ a.department }}</td><td>{{ "%.1f"|format(a.usage_ratio*100) }}%</td><td>{{ a.finding }}</td><td>{{ a.audited_by }}</td></tr>
+      {% else %}
+        <tr><td colspan="4" class="text-muted">No audits yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.has_role('Admin') %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Trigger Scandal (Admin)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_scandal') }}">
+          <button class="btn btn-outline-danger w-100">📰 Trigger Scandal</button>
+        </form>
+        {% if scandals %}
+        <ul class="list-group list-group-flush mt-2">
+          {% for s in scandals %}<li class="list-group-item bg-transparent">{{ s.title }} (-{{ s.stability_impact }} stability)</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Trigger Crisis (Admin)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_trigger_crisis') }}" class="row g-2">
+          <div class="col-9">
+            <select name="type" class="form-select">
+              <option value="military">Military</option>
+              <option value="lawlessness">Lawlessness</option>
+              <option value="natural_disasters">Natural Disaster</option>
+              <option value="economic_crisis">Economic Crisis</option>
+              <option value="foreign_threats">Foreign Threat</option>
+            </select>
+          </div>
+          <div class="col-3"><button class="btn btn-outline-danger w-100">Trigger</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">National Report</div>
+      <div class="card-body">
+        <form method="get" class="row g-2 mb-3">
+          <div class="col-9">
+            <select name="report_type" class="form-select">
+              <option value="economy" {% if report_type=='economy' %}selected{% endif %}>Economy</option>
+              <option value="military" {% if report_type=='military' %}selected{% endif %}>Military</option>
+              <option value="departments" {% if report_type=='departments' %}selected{% endif %}>Departments</option>
+              <option value="threats" {% if report_type=='threats' %}selected{% endif %}>Threats</option>
+            </select>
+          </div>
+          <div class="col-3"><button class="btn btn-outline-primary w-100">Report</button></div>
+        </form>
+        <pre class="small bg-body-tertiary p-2 rounded">{{ report_data.data }}</pre>
+        <div class="btn-group mt-1">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('graph', graph_type='departments') }}">Departments Graph</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('graph', graph_type='threats') }}">Threats Graph</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('graph', graph_type='military') }}">Military Graph</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Leaderboard</div>
+      <div class="card-body">
+        <form method="get" class="row g-2 mb-3">
+          <div class="col-9">
+            <select name="board" class="form-select">
+              <option value="departments" {% if leaderboard_type=='departments' %}selected{% endif %}>Departments</option>
+              <option value="ministers" {% if leaderboard_type=='ministers' %}selected{% endif %}>Ministers</option>
+            </select>
+          </div>
+          <div class="col-3"><button class="btn btn-outline-primary w-100">Show</button></div>
+        </form>
+        <ol>
+          {% for row in board %}<li>{{ row.name }} — {{ row.score }} {{ row.unit }}</li>{% else %}<li class="text-muted">No data yet.</li>{% endfor %}
+        </ol>
+        {% if current_user.has_any_role('Admin', 'President', 'Prime Minister') %}
+        <form method="post" action="{{ url_for('do_award') }}" class="row g-2">
+          <div class="col-3"><select name="recipient_type" class="form-select"><option value="departments">Dept</option><option value="ministers">Minister</option></select></div>
+          <div class="col-4"><input type="text" class="form-control" name="recipient_name" placeholder="Name" required></div>
+          <div class="col-4"><input type="text" class="form-control" name="title" placeholder="Award title" required></div>
+          <div class="col-1"><button class="btn btn-outline-warning w-100">🏅</button></div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Usage Statistics</div>
+  <div class="card-body">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Department</th><th>Usage</th><th>Efficiency</th><th>Active Projects</th></tr></thead>
+      <tbody>
+      {% for u in usage %}
+        <tr><td>{{ u.dept }}</td><td>{{ "%.1f"|format(u.usage_pct) }}%</td><td>{{ u.efficiency }}%</td><td>{{ u.projects }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

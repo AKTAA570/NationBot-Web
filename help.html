@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+<h2 class="mb-4">Commands</h2>
+<p class="text-muted">Every slash command from the original Discord bot has a matching page/action here.</p>
+
+<div class="card mb-3">
+  <div class="card-header">Government</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      <li><a href="{{ url_for('government') }}">Government structure</a></li>
+      <li><a href="{{ url_for('septarchs_page') }}">Septarch/Warden info, magical power</a></li>
+      <li>Threats, Battle, Rest, Challenge, Protector — on the Septarchs page</li>
+      <li>MP budget (OC Leader), Constituency (MP) — on the Septarchs page</li>
+      <li>Check eligibility (Admin) — on the Government page</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">Economy</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      <li>Set GDP, Edit economy (Admin) — on the Admin page</li>
+      <li>Treasury balance, Allocate budget, Department balance</li>
+      <li>Request/Approve/Repay loan, Loan list</li>
+      <li>Propose/Vote budget, Audit, Scandal, Trigger crisis</li>
+      <li>Report, Graph, Usage stats, Leaderboard, Award</li>
+      <li>— all on the <a href="{{ url_for('economy_page') }}">Economy page</a></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">Military</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      <li>Military status, inventory, unit details</li>
+      <li>Create unit, Trade, Trigger maintenance</li>
+      <li>Deploy unit, Unit status, Upgrade unit, Military log</li>
+      <li>Create base, Base info, Nation info</li>
+      <li>— all on the <a href="{{ url_for('military_page') }}">Military page</a></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">Projects</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      <li>Create project, Update, Delay, Log, Rate</li>
+      <li>— all on the <a href="{{ url_for('projects_page') }}">Projects page</a></li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Admin</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      <li>Save now, Export CSV, Set GDP, Edit economy</li>
+      <li>Manage user roles (replaces Discord role assignment)</li>
+      <li>Set government offices (President, PM, OC Leader, SecDef, MP seats)</li>
+      <li>— all on the <a href="{{ url_for('admin_page') }}">Admin page</a> (Admin role required)</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

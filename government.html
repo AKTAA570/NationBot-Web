@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Government{% endblock %}
+{% block content %}
+<h2 class="mb-4">Government Structure</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <h6 class="text-muted">President</h6><p class="mb-0">{{ gov.president or "Not elected" }}</p>
+  </div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <h6 class="text-muted">Prime Minister</h6><p class="mb-0">{{ gov.prime_minister or "Not elected" }}</p>
+  </div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <h6 class="text-muted">OC Leader</h6><p class="mb-0">{{ gov.oc_leader or "Not elected" }}</p>
+  </div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body">
+    <h6 class="text-muted">Secretary of Defense</h6><p class="mb-0">{{ gov.secretary_defense or "Not appointed" }}</p>
+  </div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Members of Parliament</div>
+  <div class="card-body">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>State</th><th>Seat 1</th><th>Seat 2</th></tr></thead>
+      <tbody>
+      {% for state_name, mps in gov.mps.items() %}
+        <tr><td>{{ state_name }}</td><td>{{ mps[0] or "Vacant" }}</td><td>{{ mps[1] or "Vacant" }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if current_user.has_role('Admin') %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Set Office (Admin)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_set_government_office') }}" class="row g-2">
+          <div class="col-12">
+            <select name="office" class="form-select" id="officeSelect" onchange="document.getElementById('mpFields').style.display = this.value === 'mp' ? 'flex' : 'none'">
+              <option value="president">President</option>
+              <option value="prime_minister">Prime Minister</option>
+              <option value="oc_leader">OC Leader</option>
+              <option value="secretary_defense">Secretary of Defense</option>
+              <option value="mp">MP seat</option>
+            </select>
+          </div>
+          <div class="col-12 row g-2" id="mpFields" style="display:none;">
+            <div class="col-6">
+              <select name="state_name" class="form-select">
+                {% for s in gov.mps.keys() %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="seat" class="form-select"><option value="1">Seat 1</option><option value="2">Seat 2</option></select>
+            </div>
+          </div>
+          <div class="col-9"><input type="text" class="form-control" name="value" placeholder="Username (blank = vacant)"></div>
+          <div class="col-3"><button class="btn btn-primary w-100">Set</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-header">Check Political Eligibility (Admin)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('check_eligibility') }}" class="row g-2">
+          <div class="col-9"><input type="text" class="form-control" name="username" placeholder="Username" required></div>
+          <div class="col-3"><button class="btn btn-outline-primary w-100">Check</button></div>
+        </form>
+        <p class="text-muted small mt-2 mb-0">Septarchs/Wardens cannot simultaneously hold political office.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

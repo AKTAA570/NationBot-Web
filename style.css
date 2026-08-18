@@ -1,0 +1,21 @@
+body {
+  background-color: #14171c;
+  color: #e8e8e8;
+}
+.card {
+  background-color: #1c2027;
+  border: 1px solid #2a2f38;
+}
+.card-header {
+  background-color: #232833;
+  font-weight: 600;
+}
+pre {
+  color: #e8e8e8;
+}
+a {
+  color: #6ea8fe;
+}
+.table {
+  color: inherit;
+}

@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}Nation Profile{% endblock %}
+{% block content %}
+<h2 class="mb-1">Republic of Pacifica — Nation Profile</h2>
+<p class="text-muted">Economy, military, and threat figures below are read live from the game (they can't drift out of sync).
+  Everything else is Admin-editable reference data that updates as national events happen.</p>
+
+<div class="card mb-4">
+  <div class="card-header">Economy (live)</div>
+  <div class="card-body">
+    <p class="mb-0">
+      GDP: {{ fmt_money(economy.gdp) }} | Treasury: {{ fmt_money(economy.treasury) }} |
+      Inflation: {{ "%.2f"|format(economy.inflation) }}% | National Debt: {{ fmt_money(economy.national_debt) }} |
+      Economic Stability: {{ economy.economic_stability }}/100
+    </p>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Defense (live)</div>
+  <div class="card-body">
+    <p>Readiness — Army {{ defense.readiness.Army }}% | Navy {{ defense.readiness.Navy }}% | Air Force {{ defense.readiness["Air Force"] }}%</p>
+    <p>Total Units: {{ defense.total_units }} | Military Funds: {{ fmt_money(defense.funds) }}</p>
+    {% if defense.active_wars %}
+      <p class="text-danger mb-0">Currently at war with: {{ defense.active_wars|join(', ') }}</p>
+    {% else %}
+      <p class="text-muted mb-0">Not currently at war with any nation.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.has_any_role('Admin', 'President', 'Secretary of Defense') %}
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Declare War</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_declare_war') }}" class="row g-2">
+          <div class="col-8"><select name="nation" class="form-select">{% for n in nations.keys() %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-outline-danger w-100">Declare</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Resolve War</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_resolve_war') }}" class="row g-2">
+          <div class="col-5"><select name="nation" class="form-select">{% for n in nations.keys() %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></div>
+          <div class="col-4"><select name="outcome" class="form-select"><option value="peace">Peace treaty</option><option value="victory">Victory</option></select></div>
+          <div class="col-3"><button class="btn btn-outline-success w-100">Resolve</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if current_user.has_role('Admin') %}
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header">Military Coup</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_military_coup') }}">
+          <p class="small text-muted">Removes the President and PM, spikes lawlessness, drops economic stability.</p>
+          <button class="btn btn-outline-danger w-100">⚠️ Trigger Coup</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if wars %}
+<div class="card mb-4">
+  <div class="card-header">War History</div>
+  <div class="card-body">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Nation</th><th>Status</th><th>Started</th><th>Outcome</th></tr></thead>
+      <tbody>
+      {% for w in wars|reverse %}
+        <tr>
+          <td>{{ w.nation }}</td>
+          <td>{% if w.active %}<span class="badge bg-danger">Active</span>{% else %}<span class="badge bg-secondary">Ended</span>{% endif %}</td>
+          <td>{{ w.started_at.strftime('%Y-%m-%d') }}</td>
+          <td>{{ w.outcome or "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.has_any_role('Admin', 'President', 'Prime Minister', 'Finance Minister') %}
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Trade Deal</div>
+      <div class="card-body">
+        <p class="small text-muted">Requires relations ≥ 50 with the chosen nation.</p>
+        <form method="post" action="{{ url_for('do_trade_deal') }}" class="row g-2">
+          <div class="col-8"><select name="nation" class="form-select">{% for n in nations.keys() %}<option value="{{ n }}">{{ n }} (relations {{ nations[n].relations }})</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-outline-success w-100">Sign Deal</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Foreign Aid Request</div>
+      <div class="card-body">
+        <p class="small text-muted">Requires relations ≥ 75 — only close allies send aid.</p>
+        <form method="post" action="{{ url_for('do_foreign_aid') }}" class="row g-2">
+          <div class="col-8"><select name="nation" class="form-select">{% for n in nations.keys() %}<option value="{{ n }}">{{ n }} (relations {{ nations[n].relations }})</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-outline-success w-100">Request</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if current_user.has_role('Admin') %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Natural Disaster (Admin trigger)</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_natural_disaster') }}">
+          <button class="btn btn-outline-danger w-100">🌪️ Strike</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card mb-4 border-primary">
+  <div class="card-body d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="mb-1">Looking for more to do?</h5>
+      <p class="mb-0 text-muted">Every department and national role has a full catalog of 30+ funded programs that move
+        these stats, interest group approval, and diplomatic standing directly.</p>
+    </div>
+    <a href="{{ url_for('actions_page') }}" class="btn btn-primary">Open Actions Catalog</a>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Interest Groups &amp; Unions</div>
+  <div class="card-body">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Group</th><th>Members</th><th>Approval</th><th>Relationship</th></tr></thead>
+      <tbody>
+      {% for name, g in interest_groups.items() %}
+        <tr>
+          <td>{{ name }}</td>
+          <td>{{ "{:,}".format(g.members) if g.members else "—" }}</td>
+          <td>{{ "%.1f"|format(g.approval) }}%</td>
+          <td>
+            {% if g.relationship in ['Supportive', 'Cooperative'] %}<span class="badge bg-success">{{ g.relationship }}</span>
+            {% elif g.relationship == 'Neutral' %}<span class="badge bg-secondary">{{ g.relationship }}</span>
+            {% else %}<span class="badge bg-danger">{{ g.relationship }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Diplomatic Status</div>
+  <div class="card-body">
+    <p class="mb-2">
+      Statehood: <strong>{{ diplomacy.statehood }}</strong> |
+      Relations Established: {{ diplomacy.relations_established }} |
+      Formal Alliances: {{ diplomacy.formal_alliances }} |
+      Military Alliances: {{ diplomacy.military_alliances }} |
+      Trade Agreements: {{ diplomacy.trade_agreements }} |
+      Mutual Defense Treaties: {{ diplomacy.mutual_defense_treaties }} |
+      Embassies Abroad: {{ diplomacy.embassies_abroad }} |
+      Foreign Embassies Here: {{ diplomacy.foreign_embassies }}
+    </p>
+    <table class="table table-sm mb-3">
+      <thead><tr><th>Organization</th><th>Membership</th><th>Relation Score</th></tr></thead>
+      <tbody>
+      {% for org, o in diplomacy.organizations.items() %}
+        <tr><td>{{ org }}</td><td>{{ o.membership }}</td><td>{{ o.relation_score }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="mb-0 small text-muted">
+      International Recognition: {{ diplomacy.indicators.international_recognition }}/100 |
+      Global Diplomatic Influence: {{ diplomacy.indicators.global_diplomatic_influence }}/100 |
+      Regional Influence: {{ diplomacy.indicators.regional_influence }}/100 |
+      International Isolation: {{ diplomacy.indicators.international_isolation }}/100 |
+      Diplomatic Network: {{ diplomacy.indicators.diplomatic_network }}/100 |
+      Alliance Network: {{ diplomacy.indicators.alliance_network }}/100
+    </p>
+    <p class="text-muted small mt-2 mb-0">Diplomacy and union outreach actions live on the <a href="{{ url_for('actions_page') }}">Actions Catalog</a>, under the National group.</p>
+  </div>
+</div>
+
+{% for section, stats in profile.items() %}
+<div class="card mb-3">
+  <div class="card-header">{{ section }}</div>
+  <div class="card-body">
+    <table class="table table-sm mb-0">
+      <tbody>
+      {% for key, value in stats.items() %}
+        <tr><td style="width:40%">{{ key }}</td><td>{{ value }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+
+{% if current_user.has_role('Admin') %}
+<div class="card mb-4">
+  <div class="card-header">Edit / Add a Stat (Admin)</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_edit_profile') }}" class="row g-2">
+      <div class="col-3">
+        <select name="section" class="form-select">{% for s in profile.keys() %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select>
+      </div>
+      <div class="col-3"><input type="text" class="form-control" name="key" placeholder="Stat name" required></div>
+      <div class="col-4"><input type="text" class="form-control" name="value" placeholder="New value" required></div>
+      <div class="col-2"><button class="btn btn-primary w-100">Save</button></div>
+    </form>
+    <p class="text-muted small mt-2 mb-0">Use a stat name that doesn't exist yet in the chosen section to add a brand-new row.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">Known Challenges (reference)</div>
+  <div class="card-body">
+    <ul class="mb-0">
+      {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<h2 class="mb-4">Admin</h2>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Set GDP</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_set_gdp') }}" class="row g-2">
+          <div class="col-9"><input type="number" step="0.01" class="form-control" name="amount" placeholder="New GDP" required></div>
+          <div class="col-3"><button class="btn btn-primary w-100">Set</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Edit Economic Indicator</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_edit_economy') }}" class="row g-2">
+          <div class="col-5">
+            <select name="indicator" class="form-select">{% for k in economy.keys() %}<option value="{{ k }}">{{ k }}</option>{% endfor %}</select>
+          </div>
+          <div class="col-4"><input type="number" step="0.01" class="form-control" name="value" placeholder="Value" required></div>
+          <div class="col-3"><button class="btn btn-primary w-100">Set</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Persistence</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('do_save_now') }}" class="mb-2">
+          <button class="btn btn-outline-primary w-100">💾 Save Now</button>
+        </form>
+        <a class="btn btn-outline-secondary w-100" href="{{ url_for('export_csv') }}">📊 Export Department CSV</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Users &amp; Roles</div>
+  <div class="card-body">
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Username</th><th>Roles</th><th>Add role</th><th>Reset password</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>
+            {% for r in u.roles %}
+              <form method="post" action="{{ url_for('do_manage_roles', user_id=u.id) }}" class="d-inline">
+                <input type="hidden" name="role_action" value="remove">
+                <input type="hidden" name="role" value="{{ r }}">
+                <button class="btn btn-sm btn-outline-danger mb-1" title="Remove">{{ r }} &times;</button>
+              </form>
+            {% else %}
+              <span class="text-muted">none</span>
+            {% endfor %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('do_manage_roles', user_id=u.id) }}" class="d-flex gap-1">
+              <input type="hidden" name="role_action" value="add">
+              <select name="role" class="form-select form-select-sm">
+                {% for r in assignable_roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+              </select>
+              <input type="text" name="custom_role" class="form-control form-control-sm" placeholder="or MP-Riverton-1">
+              <button class="btn btn-sm btn-outline-success">Add</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('do_reset_password', user_id=u.id) }}" class="d-flex gap-1">
+              <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New password" minlength="6" required>
+              <button class="btn btn-sm btn-outline-warning">Reset</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="text-muted small mb-0">Nobody — including Admin — can ever see a user's actual password; it's stored as a
+      one-way hash. This form overwrites it with a new one you choose, which you then share with the user directly.
+      There's no self-service "forgot password" email flow; if someone's locked out, an Admin resets it here.</p>
+    <p class="text-muted small mb-0 mt-2">Department secretary roles map to departments automatically
+      (e.g. "Defense Secretary" → Defense). MP seats use free-text roles like <code>MP-Riverton-1</code> —
+      a seated MP needs both the generic "MP" role and their specific seat role.</p>
+  </div>
+</div>
+{% endblock %}

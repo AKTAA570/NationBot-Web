@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4">National Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card text-bg-dark h-100"><div class="card-body">
+      <h6 class="text-uppercase text-muted">GDP</h6>
+      <p class="fs-4 mb-0">{{ fmt_money(state.economy.gdp) }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-dark h-100"><div class="card-body">
+      <h6 class="text-uppercase text-muted">Treasury</h6>
+      <p class="fs-4 mb-0">{{ fmt_money(state.economy.treasury) }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-dark h-100"><div class="card-body">
+      <h6 class="text-uppercase text-muted">Economic Stability</h6>
+      <p class="fs-4 mb-0">{{ state.economy.economic_stability }}/100</p>
+    </div></div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-bg-dark h-100"><div class="card-body">
+      <h6 class="text-uppercase text-muted">Protector</h6>
+      <p class="fs-5 mb-0">{{ protector.info.title if protector else "None — /septarchs to challenge" }}</p>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Threat Levels</div>
+      <div class="card-body">
+        {% for key, level, info in threats %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between"><span>{{ info.name }}</span><span>{{ level }}/100</span></div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar {% if level >= 80 %}bg-danger{% elif level >= 60 %}bg-warning{% else %}bg-success{% endif %}"
+                   style="width: {{ level }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">Military Readiness</div>
+      <div class="card-body">
+        {% for branch in ["Army", "Navy", "Air Force"] %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between"><span>{{ branch }}</span><span>{{ state.military[branch].readiness }}%</span></div>
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar bg-info" style="width: {{ state.military[branch].readiness }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+        <p class="mb-0 mt-3">Military Funds: <strong>{{ fmt_money(state.military.funds) }}</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Recent Announcements</div>
+      <div class="card-body">
+        {% if announcements %}
+          <ul class="list-group list-group-flush">
+            {% for a in announcements %}
+              <li class="list-group-item bg-transparent">
+                <span class="text-muted small">{{ a.timestamp.strftime('%Y-%m-%d %H:%M') }}</span> — {{ a.text }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">No announcements yet. Background ticks (threats, economy, military maintenance, magical evolution) run every 24 hours automatically.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

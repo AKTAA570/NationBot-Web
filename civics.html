@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Civics{% endblock %}
+{% block content %}
+<h2 class="mb-4">Civic Life</h2>
+
+<div class="card mb-4">
+  <div class="card-header">Political Parties</div>
+  <div class="card-body">
+    <table class="table table-sm">
+      <thead><tr><th>Party</th><th>Ideology</th><th>Leader</th><th>Members</th></tr></thead>
+      <tbody>
+      {% for name, p in parties.items() %}
+        <tr><td>{{ name }}</td><td>{{ p.ideology }}</td><td>{{ p.leader }}</td><td>{{ p.members|length }}</td></tr>
+      {% else %}
+        <tr><td colspan="4" class="text-muted">No parties founded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="small text-muted mb-2">Your party: <strong>{{ my_party or "None" }}</strong></p>
+    <div class="row g-2">
+      <div class="col-md-6">
+        <form method="post" action="{{ url_for('do_found_party') }}" class="row g-2">
+          <div class="col-6"><input type="text" class="form-control" name="party_name" placeholder="New party name" required></div>
+          <div class="col-4"><input type="text" class="form-control" name="ideology" placeholder="Ideology"></div>
+          <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">Found</button></div>
+        </form>
+      </div>
+      <div class="col-md-3">
+        <form method="post" action="{{ url_for('do_join_party') }}" class="row g-2">
+          <div class="col-8"><select name="party_name" class="form-select form-select-sm">{% for name in parties.keys() %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</select></div>
+          <div class="col-4"><button class="btn btn-outline-success btn-sm w-100">Join</button></div>
+        </form>
+      </div>
+      <div class="col-md-3">
+        <form method="post" action="{{ url_for('do_leave_party') }}">
+          <button class="btn btn-outline-secondary btn-sm w-100">Leave My Party</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Press</div>
+  <div class="card-body">
+    {% if current_user.has_role('Journalist') %}
+    <form method="post" action="{{ url_for('do_publish_article') }}" class="row g-2 mb-3">
+      <div class="col-4"><input type="text" class="form-control" name="title" placeholder="Headline" required></div>
+      <div class="col-3">
+        <select name="category" class="form-select">
+          <option value="Investigative">Investigative</option>
+          <option value="Critical">Critical</option>
+          <option value="Neutral">Neutral</option>
+          <option value="Op-Ed">Op-Ed</option>
+        </select>
+      </div>
+      <div class="col-5"><input type="text" class="form-control" name="body" placeholder="Article body" required></div>
+      <div class="col-12"><button class="btn btn-primary btn-sm">Publish</button></div>
+    </form>
+    {% endif %}
+    {% for a in articles %}
+      <div class="border-bottom pb-2 mb-2">
+        <div class="d-flex justify-content-between">
+          <strong>{{ a.title }}</strong>
+          <span class="badge bg-secondary">{{ a.category }}</span>
+        </div>
+        <p class="small text-muted mb-1">By {{ a.author }} — {{ a.published_at.strftime('%Y-%m-%d %H:%M') }}</p>
+        <p class="small mb-0">{{ a.body }}</p>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No articles published yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Petitions</div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('do_create_petition') }}" class="row g-2 mb-3">
+      <div class="col-4"><input type="text" class="form-control" name="title" placeholder="Petition title" required></div>
+      <div class="col-4"><input type="text" class="form-control" name="description" placeholder="What you're asking for"></div>
+      <div class="col-2"><input type="number" class="form-control" name="threshold" placeholder="Signatures needed" value="100"></div>
+      <div class="col-2"><button class="btn btn-outline-primary btn-sm w-100">Start</button></div>
+    </form>
+    {% for p in petitions %}
+      <div class="border-bottom pb-2 mb-2">
+        <div class="d-flex justify-content-between">
+          <strong>#{{ p.id }} {{ p.title }}</strong>
+          <span class="badge {% if p.status == 'Notable' %}bg-success{% else %}bg-secondary{% endif %}">{{ p.status }}</span>
+        </div>
+        <p class="small mb-1">{{ p.description }}</p>
+        <p class="small text-muted mb-1">{{ p.signatures|length }}/{{ p.threshold }} signatures</p>
+        <form method="post" action="{{ url_for('do_sign_petition') }}">
+          <input type="hidden" name="petition_id" value="{{ p.id }}">
+          <button class="btn btn-sm btn-outline-success" {% if current_user.username in p.signatures %}disabled{% endif %}>
+            {{ "Signed" if current_user.username in p.signatures else "Sign" }}
+          </button>
+        </form>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No petitions yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

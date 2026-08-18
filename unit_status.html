@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Unit Status{% endblock %}
+{% block content %}
+<h2 class="mb-4">Unit Status</h2>
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-4"><input type="number" class="form-control" name="unit_id" placeholder="Unit ID" value="{{ unit_id or '' }}" required></div>
+      <div class="col-4">
+        <select name="branch" class="form-select">
+          <option value="Army" {% if branch=='Army' %}selected{% endif %}>Army</option>
+          <option value="Navy" {% if branch=='Navy' %}selected{% endif %}>Navy</option>
+          <option value="Air Force" {% if branch=='Air Force' %}selected{% endif %}>Air Force</option>
+        </select>
+      </div>
+      <div class="col-4"><button class="btn btn-primary w-100">Check</button></div>
+    </form>
+  </div>
+</div>
+
+{% if result %}
+  {% if result.ok %}
+    <div class="card">
+      <div class="card-header">Unit #{{ result.unit.id }}: {{ result.unit.name }}</div>
+      <div class="card-body">
+        <p>Status: {{ result.unit.status }}</p>
+        <p>Deployment: {{ result.unit.deployment or "None" }}</p>
+        <p>Base: {{ result.unit.base or "Unassigned" }}</p>
+        <p class="mb-0">Upgrades: {{ result.unit.upgrades|join(', ') if result.unit.upgrades else "None" }}</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-danger">{{ result.message }}</div>
+  {% endif %}
+{% endif %}
+<a href="{{ url_for('military_page') }}" class="btn btn-link mt-3">Back to Military</a>
+{% endblock %}
