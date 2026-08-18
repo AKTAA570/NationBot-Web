@@ -1,31 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h2 class="mb-4">National Dashboard</h2>
+<div class="dash-hero mb-4">
+  <div class="dash-hero-eyebrow">Republic of Pacifica</div>
+  <h2 class="dash-hero-title mb-1">National Dashboard</h2>
+  <p class="text-muted mb-0">A live read on the treasury, the territories, and the readiness of the armed forces.</p>
+</div>
 
 <div class="row g-3 mb-4">
   <div class="col-md-3">
-    <div class="card text-bg-dark h-100"><div class="card-body">
+    <div class="card text-bg-dark h-100 stat-card"><div class="card-body">
       <h6 class="text-uppercase text-muted">GDP</h6>
       <p class="fs-4 mb-0">{{ fmt_money(state.economy.gdp) }}</p>
     </div></div>
   </div>
   <div class="col-md-3">
-    <div class="card text-bg-dark h-100"><div class="card-body">
+    <div class="card text-bg-dark h-100 stat-card"><div class="card-body">
       <h6 class="text-uppercase text-muted">Treasury</h6>
       <p class="fs-4 mb-0">{{ fmt_money(state.economy.treasury) }}</p>
     </div></div>
   </div>
   <div class="col-md-3">
-    <div class="card text-bg-dark h-100"><div class="card-body">
+    <div class="card text-bg-dark h-100 stat-card"><div class="card-body">
       <h6 class="text-uppercase text-muted">Economic Stability</h6>
       <p class="fs-4 mb-0">{{ state.economy.economic_stability }}/100</p>
     </div></div>
   </div>
   <div class="col-md-3">
-    <div class="card text-bg-dark h-100"><div class="card-body">
+    <div class="card text-bg-dark h-100 stat-card stat-card-protector"><div class="card-body">
       <h6 class="text-uppercase text-muted">Protector</h6>
-      <p class="fs-5 mb-0">{{ protector.info.title if protector else "None — /septarchs to challenge" }}</p>
+      <p class="fs-5 mb-0">{{ ("👑 " ~ protector.info.title) if protector else "Vacant — see Septarchs" }}</p>
     </div></div>
   </div>
 </div>

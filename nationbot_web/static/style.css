@@ -1,21 +1,387 @@
+/* =========================================================================
+   Republic of Pacifica — National Management
+   Design language: a civic ops portal with a current of the Septarchs'
+   arcane power running beneath it. Ink-navy surfaces, a state-seal gold
+   for authority/rank, and an arcane teal for magic, threat, and motion.
+   ========================================================================= */
+
+:root{
+  /* --- surfaces --- */
+  --ink:        #090C16;
+  --ink-2:      #0D1220;
+  --surface:    #121a2e;
+  --surface-2:  #182240;
+  --surface-3:  #1e2b4d;
+  --hairline:   #2a3557;
+  --hairline-soft: #202a48;
+
+  /* --- text --- */
+  --text:       #EDEFF7;
+  --text-muted: #98a1c2;
+  --text-faint: #6c76a0;
+
+  /* --- brand accents --- */
+  --gold:       #cf9f3f;
+  --gold-soft:  #e8c874;
+  --gold-dim:   #8a7038;
+  --arcane:     #3fb9c9;
+  --arcane-soft:#7fe0ec;
+  --arcane-dim: #205c66;
+
+  /* --- semantic --- */
+  --danger:  #e5545c;
+  --warning: #eeae3f;
+  --success: #37c98d;
+  --info:    #4fa8e0;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font-display: "Spectral", Georgia, serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* Bootstrap variable overrides so every stock component follows suit */
+  --bs-body-bg: var(--ink);
+  --bs-body-color: var(--text);
+  --bs-body-font-family: var(--font-body);
+  --bs-border-color: var(--hairline);
+  --bs-emphasis-color: var(--text);
+  --bs-secondary-color: var(--text-muted);
+  --bs-primary: var(--arcane);
+  --bs-primary-rgb: 63,185,201;
+  --bs-link-color: var(--arcane-soft);
+  --bs-link-hover-color: var(--gold-soft);
+  --bs-tertiary-bg: var(--surface-2);
+}
+
+*{ scrollbar-color: var(--hairline) var(--ink-2); }
+::-webkit-scrollbar{ width: 10px; height: 10px; }
+::-webkit-scrollbar-track{ background: var(--ink-2); }
+::-webkit-scrollbar-thumb{ background: var(--hairline); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover{ background: var(--gold-dim); }
+
+html, body { min-height: 100%; }
+
 body {
-  background-color: #14171c;
-  color: #e8e8e8;
+  background:
+    radial-gradient(1100px 520px at 12% -10%, rgba(63,185,201,0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(207,159,63,0.09), transparent 55%),
+    var(--ink);
+  color: var(--text);
+  font-family: var(--font-body);
+  position: relative;
 }
-.card {
-  background-color: #1c2027;
-  border: 1px solid #2a2f38;
+
+/* soft ambient glow fixed behind the navbar — the Septarchs' magic
+   bleeding faintly through the civic machinery */
+.aurora{
+  position: fixed;
+  top: -220px; left: 50%;
+  transform: translateX(-50%);
+  width: 1400px; height: 480px;
+  background: radial-gradient(closest-side, rgba(63,185,201,0.16), rgba(207,159,63,0.08) 55%, transparent 75%);
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
 }
-.card-header {
-  background-color: #232833;
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.2px;
 }
-pre {
-  color: #e8e8e8;
+h2 { position: relative; padding-bottom: .5rem; margin-bottom: 1.5rem !important; }
+h2::after{
+  content:"";
+  position:absolute; left:0; bottom:0;
+  width: 56px; height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--arcane));
+  border-radius: 3px;
 }
-a {
-  color: #6ea8fe;
+
+a { color: var(--arcane-soft); text-decoration: none; }
+a:hover { color: var(--gold-soft); }
+
+small, .small, .text-muted { color: var(--text-muted) !important; }
+
+/* ---------------------------------------------------------------------
+   Navbar
+   ------------------------------------------------------------------- */
+.app-navbar{
+  background: linear-gradient(180deg, rgba(18,26,46,0.97), rgba(13,18,32,0.97));
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: 0 1px 0 rgba(207,159,63,0.18), 0 8px 24px rgba(0,0,0,0.35);
+  z-index: 10;
 }
-.table {
-  color: inherit;
+.app-navbar .navbar-brand{
+  display:flex; align-items:center; gap:.6rem;
+  font-family: var(--font-display);
+}
+.brand-mark{
+  font-size: 1.4rem;
+  filter: drop-shadow(0 0 6px rgba(207,159,63,0.55));
+}
+.brand-text{
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.05;
+  background: linear-gradient(90deg, var(--gold-soft), var(--arcane-soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  display:flex; flex-direction:column;
+}
+.brand-sub{
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: .62rem;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  -webkit-text-fill-color: var(--text-faint);
+}
+.app-navbar .nav-link{
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: .92rem;
+  padding: .5rem .7rem !important;
+  border-radius: var(--radius-sm);
+  transition: color .15s ease, background-color .15s ease;
+}
+.app-navbar .nav-link:hover{ color: var(--text); background: rgba(255,255,255,0.04); }
+.app-navbar .nav-link.active{ color: var(--gold-soft); }
+.navbar-toggler{ border-color: var(--hairline); }
+.navbar-toggler:focus{ box-shadow: 0 0 0 .2rem rgba(63,185,201,0.35); }
+
+.app-footer{
+  color: var(--text-faint);
+  font-size: .8rem;
+  border-top: 1px solid var(--hairline-soft);
+  margin-top: 3rem;
+  letter-spacing: .3px;
+}
+
+/* ---------------------------------------------------------------------
+   Cards — the "seal": a fine gold-to-arcane hairline across the top
+   ------------------------------------------------------------------- */
+.card{
+  background: linear-gradient(180deg, var(--surface), var(--surface) 60%, var(--ink-2));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  position: relative;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.02) inset, 0 10px 24px rgba(0,0,0,0.28);
+  overflow: hidden;
+}
+.card::before{
+  content:"";
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, var(--gold), var(--arcane) 65%, transparent);
+  opacity: .85;
+}
+.card-header{
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: .2px;
+  font-size: 1.02rem;
+}
+.card-body{ color: var(--text); }
+.card-title{ color: var(--text); font-family: var(--font-display); }
+
+.dash-hero{
+  padding: 1.75rem 2rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(600px 200px at 100% 0%, rgba(63,185,201,0.10), transparent 60%),
+    linear-gradient(155deg, var(--surface-2), var(--surface));
+  position: relative;
+  overflow: hidden;
+}
+.dash-hero::before{
+  content:"";
+  position:absolute; top:0; left:0; right:0; height:2px;
+  background: linear-gradient(90deg, var(--gold), var(--arcane) 65%, transparent);
+}
+.dash-hero-title::after{ display:none; }
+.dash-hero-eyebrow{
+  font-size: .72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  font-weight: 600;
+  margin-bottom: .35rem;
+}
+
+/* stat tiles on the dashboard */
+.stat-card{ transition: transform .15s ease, border-color .15s ease; }
+.stat-card:hover{ transform: translateY(-2px); border-color: var(--gold-dim); }
+.stat-card-protector .fs-5{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: linear-gradient(90deg, var(--gold-soft), var(--arcane-soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card.text-bg-dark{
+  background: linear-gradient(155deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--hairline);
+}
+.card.text-bg-dark h6{
+  font-family: var(--font-body);
+  font-size: .72rem;
+  letter-spacing: 1.4px;
+  color: var(--text-faint) !important;
+}
+.card.text-bg-dark .fs-4, .card.text-bg-dark .fs-5{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: linear-gradient(90deg, var(--gold-soft), var(--arcane-soft));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------------- */
+.btn{ border-radius: var(--radius-sm); font-weight: 600; letter-spacing: .2px; }
+.btn-primary{
+  background: linear-gradient(135deg, var(--arcane), #2f8fa0);
+  border: none;
+  color: #04161a;
+}
+.btn-primary:hover, .btn-primary:focus{
+  background: linear-gradient(135deg, var(--arcane-soft), var(--arcane));
+  color: #04161a;
+}
+.btn-outline-light{
+  border-color: var(--hairline);
+  color: var(--text);
+}
+.btn-outline-light:hover{
+  background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+  border-color: var(--gold);
+  color: #241c06;
+}
+.btn-outline-primary{ color: var(--arcane-soft); border-color: var(--arcane-dim); }
+.btn-outline-primary:hover{ background: var(--arcane); border-color: var(--arcane); color:#04161a; }
+.btn-success{ background: linear-gradient(135deg, var(--success), #1f9e6f); border:none; }
+.btn-danger{ background: linear-gradient(135deg, var(--danger), #b93039); border:none; }
+.btn-warning{ background: linear-gradient(135deg, var(--warning), #c9861f); border:none; color:#241c06; }
+.btn-secondary{ background: var(--surface-3); border: 1px solid var(--hairline); }
+.btn-sm{ font-size: .8rem; }
+
+/* ---------------------------------------------------------------------
+   Forms
+   ------------------------------------------------------------------- */
+.form-control, .form-select{
+  background-color: var(--ink-2);
+  border: 1px solid var(--hairline);
+  color: var(--text);
+}
+.form-control::placeholder{ color: var(--text-faint); }
+.form-control:focus, .form-select:focus{
+  background-color: var(--ink-2);
+  border-color: var(--arcane);
+  color: var(--text);
+  box-shadow: 0 0 0 .2rem rgba(63,185,201,0.25);
+}
+.form-label{ color: var(--text-muted); font-weight: 500; font-size: .88rem; }
+.form-text{ color: var(--text-faint); }
+.input-group-text{ background: var(--surface-2); border-color: var(--hairline); color: var(--text-muted); }
+
+/* ---------------------------------------------------------------------
+   Tables
+   ------------------------------------------------------------------- */
+.table{
+  color: var(--text);
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--hairline-soft);
+}
+.table > thead{
+  font-family: var(--font-body);
+  font-size: .74rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+.table > thead th{
+  border-bottom: 2px solid var(--gold-dim);
+  background: rgba(207,159,63,0.06);
+}
+.table-hover > tbody > tr:hover > *{
+  background-color: rgba(63,185,201,0.07);
+  color: var(--text);
+}
+.table > :not(caption) > * > *{ background-color: transparent; }
+
+/* ---------------------------------------------------------------------
+   Progress bars — meters, gradient fills
+   ------------------------------------------------------------------- */
+.progress{
+  background-color: var(--ink-2);
+  border: 1px solid var(--hairline-soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar{
+  border-radius: 999px;
+}
+.progress-bar.bg-success{ background: linear-gradient(90deg, #1f9e6f, var(--success)) !important; }
+.progress-bar.bg-warning{ background: linear-gradient(90deg, #c9861f, var(--warning)) !important; }
+.progress-bar.bg-danger{ background: linear-gradient(90deg, #b93039, var(--danger)) !important; }
+.progress-bar.bg-info{ background: linear-gradient(90deg, var(--arcane-dim), var(--arcane-soft)) !important; }
+
+/* ---------------------------------------------------------------------
+   Badges, alerts, list groups
+   ------------------------------------------------------------------- */
+.badge{ font-weight: 600; letter-spacing: .2px; }
+.bg-secondary{ background-color: var(--surface-3) !important; }
+
+.alert{ border: 1px solid var(--hairline); border-radius: var(--radius-sm); }
+.alert-success{ background: rgba(55,201,141,0.12); color: #b9f3da; border-color: rgba(55,201,141,0.35); }
+.alert-danger{ background: rgba(229,84,92,0.12); color: #ffc7cb; border-color: rgba(229,84,92,0.35); }
+.alert-warning{ background: rgba(238,174,63,0.12); color: #ffe3b0; border-color: rgba(238,174,63,0.35); }
+.alert-info{ background: rgba(79,168,224,0.12); color: #c7e6ff; border-color: rgba(79,168,224,0.35); }
+.btn-close{ filter: invert(1) grayscale(1) brightness(1.6); }
+
+.list-group-item{
+  background: transparent;
+  color: var(--text);
+  border-color: var(--hairline-soft);
+}
+.list-group-item.bg-transparent{ background: transparent !important; }
+
+/* ---------------------------------------------------------------------
+   Misc
+   ------------------------------------------------------------------- */
+pre { color: var(--text); background: var(--ink-2); border: 1px solid var(--hairline); border-radius: var(--radius-sm); padding: .75rem 1rem; }
+code{ color: var(--arcane-soft); }
+hr{ border-color: var(--hairline); opacity: 1; }
+
+.container{ position: relative; z-index: 1; }
+
+::selection{ background: rgba(63,185,201,0.35); color: var(--text); }
+
+/* focus visibility, kept even though the palette is dark */
+a:focus-visible, button:focus-visible, .btn:focus-visible, .nav-link:focus-visible{
+  outline: 2px solid var(--arcane-soft);
+  outline-offset: 2px;
+}
+
+@media (max-width: 991px){
+  .app-navbar .navbar-collapse{
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem;
+    margin-top: .5rem;
+  }
 }
